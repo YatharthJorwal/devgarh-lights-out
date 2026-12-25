@@ -10,7 +10,9 @@ Your torch lets you see. It also lets her find you.
 
 **Warning:** sudden loud sounds and flashing light. Best with headphones, in the dark.
 
-## Play it on your computer
+**[Play it in your browser](https://yatharthjorwal.github.io/devgarh-lights-out/)**
+
+## Run it on your own computer
 
 The game is plain HTML and JavaScript with no build step, but it has to be served, not opened as a file:
 
@@ -58,3 +60,7 @@ After `npm install`, `npm test` checks the player's movement and simulates the M
 Models and textures come from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), and the Matron's body from [MakeHuman](https://github.com/makehumancommunity/makehuman), all CC0. Fonts are under the SIL Open Font License and Apache 2.0. Sounds were synthesised for the game. Every source is listed in `credits.json`.
 
 Made with Claude.
+
+## Licence
+
+All rights reserved. You may play the game and read the code, but not reuse, change or redistribute it. Third-party assets keep their own licences. See `LICENSE`.
