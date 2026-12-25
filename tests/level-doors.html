@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<script type="module">
+// Door logic without drawing: hinges, colliders, events, a body walking through every doorway.
+import * as THREE from 'three';
+import { Events } from '../src/core/events.js'; import { Interactables } from '../src/core/interact.js'; import { rooms, doors, anchors, roomAt } from '../src/layout.js'; import { createLevel } from '../src/level.js';
+const flat = new Map(), get = n => flat.get(n) ?? flat.set(n, new THREE.MeshStandardMaterial({ name: n })).get(n);
+const ctx = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), events: new Events(), interactables: new Interactables(), state: {}, materials: { get, decal: n => get('d' + n), sign: () => get('s'), decalNames: [] } }, log = []; ctx.events.on('door', e => log.push(e.door.id + ':' + e.action));
+const L = await createLevel(ctx, { quality: { tier: 'low' } }), out = [], ok = (n, c, x = '') => out.push((c ? 'ok   ' : 'FAIL ') + n + ' ' + x), run = (s, f) => { for (let t = 0; t < s; t += 1 / 60) { L.update(1 / 60); f?.(); } }, R = 0.28;
+const hit = (x, z, skipLow = true) => L.colliders.find(c => (!skipLow || c.h > 0.12) && x > c.minx - R && x < c.maxx + R && z > c.minz - R && z < c.maxz + R);
+ctx.player = { position: new THREE.Vector3(22, 0, 26), inventory: new Set() };
+ok('doors', L.doors.size === doors.length - 1, L.doors.size); ok('pharmacy locked', L.doors.get('pharmacy').locked); run(1);
+for (const d of L.doors.values()) { const q = d.def, x = q.axis === 'x', P = (u, w) => x ? [u, w] : [w, u]; if (d.locked) { log.length = 0; ok(d.id + ' refuses', d.setOpen(true) === false && log.includes(d.id + ':locked')); run(1); d.locked = false; }
+  for (const side of [-1, 1]) { if (q.b === null && side > 0) continue; ctx.player.position.set(...(([a, b]) => [a, 0, b])(P(q.c, q.at + side * 1.0))); d.setOpen(false); run(3); ok(d.id + ' shut blocks', !!hit(...P(q.c, q.at)) && d.openAmount < 0.01);
+    let over = 0; d.setOpen(true, 1, ctx.player.position); run(2.6, () => { over = Math.max(over, d.angle); }); ok(d.id + ' opens', d.isOpen && d.openAmount > 0.97, 'peak ' + (over * 57.3).toFixed(1));
+    let blocked = null; for (let s = -1; s <= 1.001; s += 0.05) { const p = P(q.c, q.at + s); const h = hit(...p); if (h) blocked = [s.toFixed(2), JSON.stringify(h)]; } ok(d.id + ' walk through', !blocked, blocked ?? ''); } }
+const f = L.doors.get('front'); log.length = 0; ctx.player.position.set(22, 0, 26); f.setOpen(true, 10); run(1); f.slam(); run(1.2); f.sealed = true; ok('front slams once', log.filter(e => e === 'front:slam').length === 1 && f.openAmount === 0, log.join(' ')); f.setOpen(true); ok('front sealed', !f.isOpen && log.at(-1) === 'front:locked');
+for (const p of [anchors.playerStart.pos, anchors.respawn.pos, ...anchors.patrol.map(q => [q[0], 0, q[1]]), ...anchors.hides.map(h => [h.pos[0] - Math.sin(h.yaw) * 0.75, 0, h.pos[2] - Math.cos(h.yaw) * 0.75])]) ok('free ' + p, !hit(p[0], p[2]), JSON.stringify(hit(p[0], p[2]) ?? ''));
+ok('fixtures in every room', Object.keys(rooms).every(id => L.fixtures.some(q => q.room === id && roomAt(q.position.x, q.position.z) === id)));
+for (const id in rooms) { const r = rooms[id].rect; ctx.camera.position.set(1e3, 0, 0); L.setVisibleFrom((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, true); ok('sees own room ' + id, L.visibleRooms.has(id), [...L.visibleRooms].join(' ')); }
+const bad = out.filter(s => s.startsWith('FAIL')); console.log('> ' + out.length + ' checks, ' + bad.length + ' failed'); for (const b of bad) console.log('> ' + b); console.log('> ' + out.filter(s => s.includes('opens') || s.includes('slams') || s.includes('sees')).slice(0, 60).join('\n> ')); window.READY = true;
+</script>

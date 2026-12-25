@@ -1,0 +1,60 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Materials</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}#l{position:fixed;inset:0;pointer-events:none;color:#ddd;font:11px sans-serif}#l span{position:absolute;text-shadow:0 0 3px #000}</style></head><body><div id="l"></div>
+<script type="module">
+// view(name) builds and renders one view: 'balls', 'planes', 'corner', 'corridor', 'decals', 'signs'
+import * as THREE from 'three';
+import { createMaterials } from '../src/materials.js';
+import { quality } from '../src/core/settings.js';
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const cam = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, .05, 60), L = document.getElementById('l');
+const t0 = performance.now(), M = await createMaterials({ renderer: R, quality }); console.log('>load ms ' + Math.round(performance.now() - t0) + ' tier ' + quality.tier);
+// dim room environment so metal and wet floors have something to reflect
+const env = (() => { const s = new THREE.Scene(), g = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 10), new THREE.MeshBasicMaterial({ color: 0x0b0d0e, side: THREE.BackSide })); s.add(g);
+  for (const [x, z, w] of [[-4.9, 0, 1.4], [-4.9, 3, 1.4], [4.9, -2, .5]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.8), new THREE.MeshBasicMaterial({ color: 0x4a5a60, side: THREE.DoubleSide })); p.position.set(x, .6, z); p.rotation.y = Math.PI / 2; s.add(p); }
+  const p = new THREE.PMREMGenerator(R), t = p.fromScene(s, .03).texture; return t; })();
+let scene;
+const plane = (w, h, mat, pos, rot, ao = 0) => {      // UVs in metres; ao>0 darkens the borders like the building's baked AO
+  const g = new THREE.PlaneGeometry(w, h, ao ? Math.ceil(w * 5) : 1, ao ? Math.ceil(h * 5) : 1), u = g.attributes.uv, p = g.attributes.position, c = [];
+  for (let i = 0; i < u.count; i++) { u.setXY(i, u.getX(i) * w, u.getY(i) * h); const d = Math.min(w / 2 - Math.abs(p.getX(i)), h / 2 - Math.abs(p.getY(i))), a = 1 - ao * Math.exp(-d / .28); c.push(a, a, a); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const m = new THREE.Mesh(g, mat); m.position.set(...pos); m.rotation.set(...rot); m.receiveShadow = true; scene.add(m); return m; };
+const torch = (pos, tgt, I = 55, ang = .42) => { const s = new THREE.SpotLight(0xffdfb0, I, 22, ang, .75, 1.8); s.position.set(...pos); s.target.position.set(...tgt); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.0006; scene.add(s, s.target); return s; };
+const label = (txt, v) => { const p = new THREE.Vector3(...v).project(cam), e = document.createElement('span'); e.textContent = txt; e.style.left = (p.x * .5 + .5) * innerWidth - 30 + 'px'; e.style.top = (-p.y * .5 + .5) * innerHeight + 'px'; L.append(e); };
+const V = (a, d) => [].concat(a, d);
+function start(cx, cy, cz, tx, ty, tz, fov = 65) { scene = new THREE.Scene(); scene.background = new THREE.Color(0x020303); scene.environment = env; scene.environmentIntensity = .35; L.textContent = ''; cam.fov = fov; cam.position.set(cx, cy, cz); cam.lookAt(tx, ty, tz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+const views = {
+  balls() { start(0, 0, 9.2, 0, 0, 0, 45); scene.add(new THREE.HemisphereLight(0x8899aa, 0x332211, .5)); const k = new THREE.SpotLight(0xffe6c4, 420, 40, .7, .6, 2); k.position.set(-4, 5, 8); scene.add(k, k.target);
+    const g = new THREE.SphereGeometry(.62, 48, 32), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 3.9, u.getY(i) * 1.95);
+    M.names.forEach((n, i) => { const m = new THREE.Mesh(g, M.get(n)), x = (i % 7 - 3) * 1.55, y = 2.55 - Math.floor(i / 7) * 1.65; m.position.set(x, y, 0); scene.add(m); label(n, [x, y - .68, .6]); }); },
+  corner(o = {}) { // 4 x 3 m corner, player eye height, one torch
+    const a = o.a ?? [1.1, 1.62, 1.5], t = o.t ?? [-1.6, 1.25, -1.7]; start(...a, ...t); const w = o.wall ?? 'plaster_white', d = o.dado ?? 'plaster_dado', fl = o.floor ?? 'tile_floor', C = { vertexColors: true };
+    const wall = (len, pos, ry) => { if (o.two) { plane(len, 3.1, M.get(w, { ...C, dado: 1.35 }), pos, [0, ry, 0], .6); return; } const lo = pos.slice(), hi = pos.slice(); lo[1] = .675; hi[1] = 1.35 + .875; plane(len, 1.35, M.get(d, C), lo, [0, ry, 0], .55); plane(len, 1.75, M.get(w, C), hi, [0, ry, 0], .55);
+      const s = plane(len, .035, new THREE.MeshStandardMaterial({ color: 0x23261f, roughness: .6 }), pos, [0, ry, 0]); s.position.y = 1.365; s.position.x += Math.sin(ry) * .002; s.position.z += Math.cos(ry) * .002; };
+    wall(4, [0, 1.55, -2], 0); wall(4, [-2, 1.55, 0], Math.PI / 2); wall(4, [2, 1.55, 0], -Math.PI / 2);
+    plane(4, 4, M.get(fl, C), [0, 0, 0], [-Math.PI / 2, 0, 0], .6); plane(4, 4, M.get('ceiling', C), [0, 3.1, 0], [Math.PI / 2, 0, 0], .6);
+    const dc = (n, x, y, z, r, s = 1) => { const [dw, dh] = M.decalSize[n], g = new THREE.PlaneGeometry(dw * s, dh * s), m = new THREE.Mesh(g, M.decal(n)); m.position.set(x, y, z); m.rotation.set(...r); m.receiveShadow = true; scene.add(m); };
+    if (o.decals !== 0) { dc('stain_leak', -1.985, 2.25, -.9, [0, Math.PI / 2, 0]); dc('grime_edge', -.9, .35, -1.985, [0, 0, 0]); dc('mould', -1.2, 2.5, -1.985, [0, 0, 0], .9); dc('puddle', -.5, .01, -.6, [-Math.PI / 2, 0, .4]); dc('poster_rules', .55, 1.75, -1.984, [0, 0, .02]); }
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.5, .9, .4), M.get('metal_paint')); { const q = b.geometry.attributes.uv, pp = b.geometry.attributes.position, nn = b.geometry.attributes.normal; for (let i = 0; i < q.count; i++) q.setXY(i, nn.getX(i) ? pp.getZ(i) : pp.getX(i), nn.getY(i) ? pp.getZ(i) : pp.getY(i)); } b.position.set(1.2, .45, -1.7); b.castShadow = b.receiveShadow = true; if (!o.nobox) scene.add(b);
+    scene.add(new THREE.HemisphereLight(0x6f8794, 0x15120d, .10)); torch([a[0] + .22, a[1] - .22, a[2]], t, o.I ?? 60, o.ang ?? .50); const f = new THREE.PointLight(0xffd9a8, 1.1, 6, 2); f.position.set(t[0] * .55 + a[0] * .45, t[1], t[2] * .55 + a[2] * .45); scene.add(f); },
+  corridor(o = {}) { start(1.3, 1.62, 13, 1.7, 1.25, 0, 68); const C = { vertexColors: true }; const N = 28;
+    for (const [x, r] of [[0, Math.PI / 2], [3, -Math.PI / 2]]) { plane(N, 1.35, M.get('plaster_dado', C), [x, .675, 0], [0, r, 0], .5); plane(N, 1.75, M.get(o.w ?? 'plaster_white', C), [x, 2.225, 0], [0, r, 0], .5); }
+    plane(3, N, M.get(o.floor ?? 'tile_floor', C), [1.5, 0, 0], [-Math.PI / 2, 0, 0], .5); plane(3, N, M.get('ceiling', C), [1.5, 3.1, 0], [Math.PI / 2, 0, 0], .5); plane(3, 3.1, M.get('plaster_green', C), [1.5, 1.55, -14], [0, 0, 0], .5);
+    if (o.lit) { for (let z = 10; z > -12; z -= 6) { const p = new THREE.PointLight(0xd8e8e0, 14, 9, 2); p.position.set(1.5, 2.9, z); scene.add(p); } scene.add(new THREE.HemisphereLight(0x8fa0a0, 0x2a261d, .35)); }
+    else { scene.add(new THREE.HemisphereLight(0x6f8794, 0x15120d, .10)); torch([1.5, 1.4, 13], [1.7, 1.1, 3], 90, .5); } },
+  planes(o = {}) { const n = o.names ?? M.names, k = Math.ceil(Math.sqrt(n.length * 1.6)), s = o.s ?? 1; const rows = Math.ceil(n.length / k), W = k * 1.06; start(0, 0, Math.max(W * .62, rows * 1.18) * 1.02, 0, 0, 0, 55); scene.add(new THREE.HemisphereLight(0xaab2b8, 0x55503f, o.amb ?? 1.1)); const d = new THREE.DirectionalLight(0xffe8cc, 2.2); d.position.set(-3, 2.2, 2.4); scene.add(d);
+    n.forEach((q, i) => { const x = (i % k - (k - 1) / 2) * 1.06, y = ((rows - 1) / 2 - Math.floor(i / k)) * 1.12; const m = plane(1, 1, M.get(q), [x, y, 0], [0, 0, 0]); const u = m.geometry.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, u.getX(j) * s, u.getY(j) * s); label(q, [x, y - .5, 0]); }); },
+  decals(o = {}) { const n = o.names ?? M.decalNames, k = o.k ?? 6, rows = Math.ceil(n.length / k); start(0, 0, Math.max(k * .62, rows * 1.1) * 1.02, 0, 0, 0, 55); scene.add(new THREE.HemisphereLight(0xaab2b8, 0x55503f, 1.3)); const d = new THREE.DirectionalLight(0xffe8cc, 1.6); d.position.set(-3, 2.2, 3); scene.add(d);
+    plane(k * 1.2, rows * 1.3, M.get('plaster_white', { damp: 0, peel: -.15 }), [0, 0, -.01], [0, 0, 0]);
+    n.forEach((q, i) => { const [w, h] = M.decalSize[q], s = .98 / Math.max(w, h), x = (i % k - (k - 1) / 2) * 1.06, y = ((rows - 1) / 2 - Math.floor(i / k)) * 1.12; const m = new THREE.Mesh(new THREE.PlaneGeometry(w * s, h * s), M.decal(q)); m.position.set(x, y, 0); scene.add(m); label(q, [x, y - .5, 0]); }); },
+  signs(o = {}) { start(0, 0, o.z ?? 2.1, 0, 0, 0, 50); scene.add(new THREE.HemisphereLight(0xaab2b8, 0x55503f, 1.2)); const d = new THREE.DirectionalLight(0xffe8cc, 1.7); d.position.set(-3, 2.2, 3); scene.add(d); plane(4, 3, M.get('plaster_white', { damp: 0, peel: -.15 }), [0, 0, -.02], [0, 0, 0]);
+    for (const [k, t, x, y] of o.list) { const m = M.sign(k, t), [w, h] = m.userData.size, q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); q.position.set(x, y, 0); scene.add(q); } },
+};
+views.compile = () => { start(0, 1.2, 4, 0, .8, 0); scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2)); let i = 0; const g = new THREE.BoxGeometry(.3, .3, .3);
+  for (const n of M.names) { const I = new THREE.InstancedMesh(g, M.get(n), 2), m4 = new THREE.Matrix4(); for (let k = 0; k < 2; k++) I.setMatrixAt(k, m4.makeTranslation((i % 9 - 4) * .5, .2 + Math.floor(i / 9) * .8 + k * .38, 0)); scene.add(I); i++;
+    const sg = g.clone(), N = sg.attributes.position.count; sg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(N * 4), 4)); sg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: N * 4 }, (_, q) => q % 4 ? 0 : 1), 4)); const b = new THREE.Bone(), sm = new THREE.SkinnedMesh(sg, M.get(n, { side: THREE.DoubleSide })); sm.add(b); sm.bind(new THREE.Skeleton([b])); sm.position.set((i % 9 - 4) * .5, .2 + Math.floor(i / 9) * .8, -1); scene.add(sm); }
+  const B = new THREE.BatchedMesh(2, 100, 100, M.get('plaster_white')); B.addInstance(B.addGeometry(g)); scene.add(B); };
+window.M = M; window.R = R;
+window.view = async (n, o) => { views[n](o); const t = performance.now(); R.render(scene, cam); const gl = R.getContext(); gl.finish(); const e = gl.getError(); console.log(`>${n} ${Math.round(performance.now() - t)} ms tris ${R.info.render.triangles} programs ${R.info.programs.length} glerr ${e}`); };
+window.READY = true;
+</script></body></html>

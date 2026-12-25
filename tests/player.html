@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Player and controls test</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="../src/style.css"><style>body{background:#050505;margin:0}#view{position:fixed;inset:0;width:100%;height:100%}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script></head>
+<body><canvas id="view"></canvas><div id="ui"></div>
+<script type="module">
+// The real player, input and interface in a plain grey copy of the floor plan. testTouch() drives it with made-up fingers.
+import * as THREE from 'three'; import { Events } from '../src/core/events.js'; import { Interactables } from '../src/core/interact.js';
+import { createInput } from '../src/input.js'; import { createUI } from '../src/ui.js'; import { createPlayer } from '../src/player.js'; import { wallColliders, anchors } from '../src/layout.js';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('view'), antialias: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .05, 70);
+const size = () => { r.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
+const walls = wallColliders(), mat = new THREE.MeshLambertMaterial({ color: 0x87968a }); scene.background = new THREE.Color(0x070b0a); scene.fog = new THREE.Fog(0x070b0a, 2, 20);
+for (const w of walls) { const m = new THREE.Mesh(new THREE.BoxGeometry(w.maxx - w.minx, 3.1, w.maxz - w.minz), mat); m.position.set((w.minx + w.maxx) / 2, 1.55, (w.minz + w.maxz) / 2); scene.add(m); }
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: 0x5c5547 })); floor.rotation.x = -Math.PI / 2; floor.position.set(22, 0, 16); scene.add(floor);
+const grid = new THREE.GridHelper(60, 60, 0x3a382e, 0x3a382e); grid.position.set(22, .002, 16); scene.add(grid); const lamp = new THREE.PointLight(0xffd9a0, 30, 16); camera.add(lamp); scene.add(camera, new THREE.HemisphereLight(0x9fb0b0, 0x222018, .5));
+const locker = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.9, .5), new THREE.MeshLambertMaterial({ color: 0x5f6f66 })); locker.position.set(20.5, .95, 8.4); scene.add(locker);
+const ctx = window.ctx = { scene, camera, events: new Events(), interactables: new Interactables(), state: { phase: 'play', power: false, reading: false, time: 0 }, level: { colliders: [...walls, { minx: 20.2, maxx: 20.8, minz: 8.15, maxz: 8.65, h: 1.9 }] } };
+ctx.input = createInput(ctx); ctx.ui = createUI(ctx); ctx.player = createPlayer(ctx); ctx.ui.hud(true); ctx.input.enabled = true; const log = window.log = [];
+ctx.interactables.add({ id: 'locker', position: new THREE.Vector3(20.5, 1.2, 8.65), prompt: () => 'Hide', use: () => log.push('use locker') });
+for (const e of ['torch', 'pause', 'step']) ctx.events.on(e, () => log.push(e));
+window.frame = (dt = 1 / 30, n = 1) => { for (let i = 0; i < n; i++) { ctx.input.update(dt); if (ctx.state.phase === 'play') ctx.player.update(dt); ctx.ui.setBattery(ctx.player.battery); ctx.ui.setStamina(ctx.player.stamina); ctx.ui.update(dt); } r.render(scene, camera); };
+const wait = window.wait = s => new Promise(q => setTimeout(q, s * 1000));
+
+const live = new Map(); let clock = 5000;
+const fire = (type, el, changed) => { const ev = new TouchEvent(type, { bubbles: true, cancelable: true, touches: [...live.values()], targetTouches: [...live.values()].filter(t => t.target === el), changedTouches: changed }); Object.defineProperty(ev, 'timeStamp', { value: clock }); el.dispatchEvent(ev); return ev; };
+window.finger = { down(id, x, y) { const target = document.elementFromPoint(x, y); const t = new Touch({ identifier: id, target, clientX: x, clientY: y }); live.set(id, t); return fire('touchstart', target, [t]); },
+  move(id, x, y, ms = 16) { clock += ms; const target = live.get(id).target, t = new Touch({ identifier: id, target, clientX: x, clientY: y }); live.set(id, t); return fire('touchmove', target, [t]); },
+  up(id, type = 'touchend') { const t = live.get(id); live.delete(id); return fire(type, t.target, [t]); }, forget(id) { live.delete(id); } };
+window.testTouch = async () => {
+  const out = [], ok = (c, m) => out.push((c ? 'ok   ' : 'FAIL ') + m), p = ctx.player, W = innerWidth, H = innerHeight, f = window.finger, step = n => frame(1 / 60, n);
+  p.spawn([20.5, 0, 9.6], 0); step(5); ok(getComputedStyle(ctx.input.buttons.use).opacity > 0, 'buttons are showing');
+  const box = Object.fromEntries(Object.entries(ctx.input.buttons).map(([k, b]) => [k, b.getBoundingClientRect()])); ok(Object.values(box).every(b => b.width >= 48 && b.height >= 48), 'targets are 48 px or more'); ok(Object.values(box).every(b => b.left >= 0 && b.right <= W && b.top >= 0 && b.bottom <= H), 'buttons are inside the screen');
+  const mid = k => [box[k].left + box[k].width / 2, box[k].top + box[k].height / 2];
+  p.spawn([12, 0, 9.5], -Math.PI / 2); step(2);
+  const sx = W * .2, sy = H * .75; const e = f.down(1, sx, sy); ok(e.defaultPrevented, 'touchstart is cancelled, so no scroll or zoom'); step(3); ok(ctx.input.move.x === 0 && ctx.input.move.y === 0, 'touching the stick alone does not move');
+  for (let i = 1; i <= 6; i++) f.move(1, sx, sy - i * 7); step(30); ok(ctx.input.move.y > .6 && !ctx.input.held('sprint') && p.velocity.x > 1, 'a short push walks');
+  const y0 = p.yaw; f.down(2, W * .7, H * .35); step(1); ok(p.yaw === y0, 'second finger down: the view does not jump'); for (let i = 1; i <= 10; i++) { f.move(2, W * .7 + i * 5, H * .35); step(1); } step(6); const turn = y0 - p.yaw; ok(turn > .15 && turn < .45, `drag right 50 px turns right (${(turn * 57.3).toFixed(0)} deg)`); ok(ctx.input.move.y > .6, 'still walking while looking');
+  const t0 = p.torchOn; f.down(3, ...mid('torch')); step(1); f.up(3); step(2); ok(p.torchOn !== t0, 'third finger works the torch while moving and looking');
+  f.up(2); step(8); const y1 = p.yaw; f.down(4, W * .95, H * .3); step(2); ok(Math.abs(p.yaw - y1) < 1e-6, 'a new look finger elsewhere: no jump'); f.up(4, 'touchcancel');
+  for (let i = 1; i <= 8; i++) f.move(1, sx, sy - 42 - i * 7); step(40); ok(ctx.input.held('sprint') && p.sprinting && p.velocity.length() > 3, 'pushing past the ring runs'); for (let i = 1; i <= 8; i++) f.move(1, sx, sy - 98 + i * 8); step(20); ok(!p.sprinting, 'easing back walks');
+  f.up(1, 'touchcancel'); step(40); ok(p.velocity.length() < .01 && ctx.input.move.y === 0, 'touchcancel lets go of the stick');
+  f.down(5, sx, sy); f.move(5, sx, sy - 50); f.forget(5); f.down(6, W * .7, H * .3); step(2); ok(ctx.input.move.y === 0, 'a finger the browser lost is dropped at the next touch'); f.up(6);
+  f.down(7, sx, sy); f.move(7, sx, sy - 50); dispatchEvent(new Event('orientationchange')); step(2); ok(ctx.input.move.y === 0, 'turning the phone lets go'); live.clear();
+  // direct tap on a thing
+  p.spawn([20.5, 0, 9.9], 0.12); step(3); log.length = 0; const v = new THREE.Vector3(20.5, 1.2, 8.65).project(camera); f.down(8, (v.x + 1) * W / 2, (1 - v.y) * H / 2); f.up(8); step(2); ok(log.includes('use locker'), 'tapping the thing itself uses it'); log.length = 0; f.down(9, ...mid('use')); step(1); f.up(9); step(1); ok(log.filter(x => x === 'use locker').length === 1, 'the use button uses it once'); 
+  f.down(10, ...mid('crouch')); step(1); f.up(10); step(30); ok(p.crouching && p.eye.y < 1, 'crouch'); f.down(10, ...mid('crouch')); step(1); f.up(10); step(30); ok(!p.crouching, 'stand');
+  f.down(11, ...mid('pause')); step(1); ok(!log.includes('pause'), 'pause waits for the finger to lift'); f.up(11); step(1); ok(log.includes('pause'), 'pause');
+  ok(document.scrollingElement.scrollTop === 0 && document.documentElement.scrollWidth <= W, 'the page has nothing to scroll'); const q = new Event('contextmenu', { cancelable: true, bubbles: true }); document.body.dispatchEvent(q); ok(q.defaultPrevented, 'no context menu');
+  for (const l of out) console.log('>' + l); return out.filter(l => l.startsWith('FAIL')).length + ' failed of ' + out.length;
+};
+window.testMouse = async () => {
+  const out = [], ok = (c, m) => out.push((c ? 'ok   ' : 'FAIL ') + m), p = ctx.player, L = ctx.input.layer, step = n => frame(1 / 60, n), M = (t, el, x, y, o) => el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, ...o })), K = (t, code, o) => document.body.dispatchEvent(new KeyboardEvent(t, { bubbles: true, cancelable: true, code, key: code.replace('Key', '').toLowerCase(), ...o }));
+  let asked = 0, told = null; L.requestPointerLock = () => { asked++; return Promise.reject(new DOMException('sandboxed', 'SecurityError')); }; ctx.events.on('controls', e => { if (e.dragLook) told = e; });
+  p.spawn([20.5, 0, 9.9], 0); step(3); ctx.input.lockPointer(); await wait(.05); ok(asked === 1 && told, 'pointer lock refused: the game is told to use drag to look');
+  const y0 = p.yaw; M('mousemove', document, 300, 200, { movementX: 40 }); step(1); ok(p.yaw === y0, 'moving without holding does nothing when not locked'); M('mousedown', L, 300, 200); M('mousemove', document, 360, 200, { movementX: 60 }); step(1); ok(p.yaw < y0 - .1, 'hold and drag turns the view'); M('mouseup', document, 360, 200); await wait(.4);
+  p.spawn([20.5, 0, 9.9], 0); step(2); log.length = 0; const v = new THREE.Vector3(20.5, 1.2, 8.65).project(camera); M('mousedown', L, (v.x + 1) * innerWidth / 2, (1 - v.y) * innerHeight / 2); M('mouseup', document, (v.x + 1) * innerWidth / 2, (1 - v.y) * innerHeight / 2); step(1); ok(log.includes('use locker'), 'clicking a thing uses it'); ok(asked <= 2, 'does not keep asking for the lock');
+  log.length = 0; K('keydown', 'KeyE'); step(1); K('keyup', 'KeyE'); ok(log.filter(x => x === 'use locker').length === 1, 'E uses'); K('keydown', 'KeyF'); step(1); ok(p.torchOn, 'F torch'); K('keyup', 'KeyF');
+  p.spawn([12, 0, 9.5], -Math.PI / 2); K('keydown', 'KeyW'); step(30); ok(p.velocity.x > 1.8, 'W walks'); K('keydown', 'ShiftLeft', { shiftKey: true }); step(60); ok(p.sprinting, 'Shift runs'); K('keyup', 'ShiftLeft'); K('keyup', 'KeyW'); step(60); ok(p.velocity.length() < .01, 'stops');
+  K('keydown', 'KeyC'); step(1); K('keyup', 'KeyC'); step(40); ok(p.crouching, 'tap C stays crouched'); K('keydown', 'KeyC'); step(1); K('keyup', 'KeyC'); step(5); K('keydown', 'KeyC'); step(40); K('keyup', 'KeyC'); step(2); ok(!p.crouching, 'holding C crouches only while held');
+  log.length = 0; K('keydown', 'Escape', { key: 'Escape' }); step(1); ok(log.includes('pause'), 'Esc pauses'); K('keydown', 'KeyW'); dispatchEvent(new Event('blur')); step(30); ok(p.velocity.length() < .01, 'losing the window lets go of the keys');
+  for (const l of out) console.log('>' + l); return out.filter(l => l.startsWith('FAIL')).length + ' failed of ' + out.length;
+};
+await document.fonts.ready; frame(); await wait(.5); frame(); window.READY = true;
+</script></body></html>

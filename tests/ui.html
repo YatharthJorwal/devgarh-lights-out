@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Interface test</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="../src/style.css">
+<style>body{background:#050505;margin:0}#view{position:fixed;inset:0;width:100%;height:100%}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script></head>
+<body><canvas id="view"></canvas><div id="ui"></div>
+<script type="module">
+// Shows every screen over a painted stand-in for the 3D view. go('menu'), go('note:register') and so on; see the list below.
+import { Events } from '../src/core/events.js'; import { createInput } from '../src/input.js'; import { createUI } from '../src/ui.js';
+import { notes, lines, endings, objectives } from '../src/story.js';
+const c = document.getElementById('view'), g = c.getContext('2d');
+const bg = (light = 1) => { const W = c.width = innerWidth, H = c.height = innerHeight, cx = W * .56, cy = H * .47, m = Math.max(W, H); g.fillStyle = '#0a0f0d'; g.fillRect(0, 0, W, H);
+  const quad = (p, f) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](cx + x * m, cy + y * m)); g.fillStyle = f; g.fill(); };
+  const s = .07; quad([[-1, -1], [1, -1], [s, -s], [-s, -s]], '#1a201c'); quad([[-1, 1], [1, 1], [s, s], [-s, s]], '#1c1d18'); quad([[-1, -1], [-s, -s], [-s, s], [-1, 1]], '#252d27'); quad([[1, -1], [s, -s], [s, s], [1, 1]], '#20271f'); quad([[-1, .25], [-s, .02], [-s, s], [-1, 1]], '#1d2a23'); quad([[1, .25], [s, .02], [s, s], [1, 1]], '#1a261f'); quad([[-s, -s], [s, -s], [s, s], [-s, s]], '#050706');
+  const q = g.createRadialGradient(cx - W * .1, cy + H * .1, 0, cx - W * .1, cy + H * .1, m * .5); q.addColorStop(0, `rgba(255,214,140,${.32 * light})`); q.addColorStop(.35, `rgba(200,160,95,${.13 * light})`); q.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
+bg(); const ctx = window.ctx = { events: new Events(), state: { phase: 'menu', time: 761, deaths: 1, reading: false }, player: { crouching: false, torchOn: true } };
+ctx.input = createInput(ctx); ctx.ui = createUI(ctx); const ui = ctx.ui, log = window.log = []; ctx.director = { start: () => log.push('start') };
+const wait = window.wait = s => new Promise(r => setTimeout(r, s * 1000));
+window.tick = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { ctx.input.update(dt); ui.update(dt); } };
+const play = () => { ctx.state.phase = 'play'; ctx.input.enabled = true; ui.hud(true); };
+let last = 0; const live = t => { tick(1, Math.min(.05, (t - last) / 1000)); last = t; requestAnimationFrame(live); }; requestAnimationFrame(live);
+window.go = async name => {
+  document.querySelectorAll('.dg-menu,.dg-panel,.dg-note,.dg-end,.dg-load').forEach(e => e.remove()); document.body.classList.remove('dg-modal'); const [k, a] = name.split(':');
+  if (k === 'load') { ui.setLoading(+a, 'Beds, still made'); await wait(.4); }
+  if (k === 'menu') { ui.setLoading(1); ui.showMenu(); await wait(2.4); }
+  if (k === 'intro') { ui.fade(1, 0); ui.showIntro(lines.intro); await wait(9); }
+  if (k === 'note') { ui.note(notes[a]); await wait(1); }
+  if (k === 'play') { play(); ui.fade(0, 0); await wait(2.9); }
+  if (k === 'prompt') { play(); ui.fade(0, 0); hintsOff(); ui.objective(objectives.fuses(2)); ui.prompt('Open the locker'); ui.marker(.12, .05); ui.subtitle(lines.fuseBox, 9); ui.setBattery(.64, true); ui.setStamina(.5); await wait(1.9); }
+  if (k === 'escape') { play(); ui.fade(0, 0); hintsOff(); ui.prompt(null); ui.marker(null); ui.objective(objectives.escape); ui.subtitle(lines.power, 9); await wait(1.7); }
+  if (k === 'pause') { play(); ctx.state.phase = 'paused'; ui.objective(objectives.fuses(2)); ui.pauseMenu(true); await wait(.6); }
+  if (k === 'options') { ui.showOptions(); await wait(.6); }
+  if (k === 'caught') { ui.hud(false); ui.fade(1, 0); ui.caught(+a, lines['caught' + a]); await wait(4); }
+  if (k === 'end') { ui.hud(false); ui.fade(1, 0); ui.ending(endings[a]); await wait(8.6); }
+};
+window.testUI = async () => {
+  const out = [], ok = (c, m) => out.push((c ? 'ok   ' : 'FAIL ') + m), q = x => document.querySelector(x), key = k => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k, bubbles: true, cancelable: true })), done = async (p, ms = 60) => { let r = false; p.then(() => { r = true; }); await wait(ms / 1000); return r; };
+  await go('menu'); log.length = 0; let unlocked = 0; ctx.audio = { unlock: () => unlocked++ }; q('.start').click(); q('.start')?.click(); ok(log.length === 1 && unlocked === 1, 'Start unlocks sound and starts the game once'); await wait(.9); ok(!q('.dg-menu'), 'title goes away');
+  for (const [how, f] of [['Esc', () => key('Escape')], ['E', () => key('e')], ['a tap on the paper', () => q('.dg-note .dg-sheet').click()], ['the button', () => q('.dg-note .back').click()]]) { const p = ui.note(notes.diary); await wait(.5); f(); ok(await done(p), 'note closes with ' + how); await wait(.3); }
+  { const p = ui.note(notes.diary); q('.dg-note').click(); ok(!await done(p), 'the tap that opened a note cannot close it'); await wait(.4); q('.dg-note').click(); await wait(.4); }
+  play(); let ev = []; ctx.events.on('pause', e => { ev.push(e.on); ctx.state.phase = e.on ? 'paused' : 'play'; ui.pauseMenu(e.on); }); ctx.events.emit('pause', { on: true }); await wait(.3); ok(document.activeElement?.textContent === 'Resume', 'pause puts focus on Resume');
+  const r = q('#dg-volume'); r.value = .5; r.dispatchEvent(new Event('input')); const { options } = await import('../src/core/settings.js'); ok(options.volume === .5, 'volume slider writes the option'); q('#dg-shake').click(); ok(options.reduceShake === true, 'camera shake off sets reduceShake'); q('#dg-shake').click(); r.value = .9; r.dispatchEvent(new Event('input'));
+  key('Escape'); await wait(.4); ok(ev.join() === 'true,false' && !q('.dg-pause'), 'Esc resumes, once'); ctx.events.emit('pause', { on: true }); await wait(.2); q('.dg-pause .main').click(); await wait(.4); ok(ctx.state.phase === 'play' && !q('.dg-pause') && !document.body.classList.contains('dg-modal'), 'Resume button resumes');
+  { ctx.state.phase = 'ended'; const p = ui.ending(endings.escape); await wait(.2); ok(!await done(p), 'ending waits'); q('.again').click(); ok(await done(p, 600), 'ending resolves on the button'); await go('x:'); }
+  { const t = performance.now(); await ui.fade(1, .2); ok(performance.now() - t > 180 && getComputedStyle(q('.dg-fade')).opacity === '1', 'fade resolves when black ' + getComputedStyle(q('.dg-fade')).opacity); await ui.fade(0, .1); }
+  { const p = ui.showIntro(['a', 'b']); await wait(1); for (let i = 0; i < 4; i++) { dispatchEvent(new Event('pointerdown')); await wait(.6); } ok(await done(p, 900), 'intro can be skipped with taps'); }
+  ok(document.documentElement.scrollWidth <= innerWidth, 'nothing is wider than the screen');
+  for (const l of out) console.log('>' + l); return out.filter(l => l.startsWith('FAIL')).length + ' failed of ' + out.length;
+};
+const hintsOff = () => document.querySelector('.dg-hints').style.display = 'none';
+await document.fonts.load('17px Besley'); await Promise.all(['400 20px "La Belle Aurore"', '400 20px "Cedarville Cursive"', '400 20px "Nothing You Could Do"', '400 20px "Cutive Mono"', '400 20px "Chelsea Market"', '800 condensed 20px "Anek Devanagari"', '700 20px Besley'].map(f => document.fonts.load(f, 'aदे')));
+window.READY = true;
+</script></body></html>

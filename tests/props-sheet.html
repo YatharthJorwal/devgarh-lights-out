@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Props sheet</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<style>body{margin:0;background:#222}canvas{display:block}#l{position:fixed;inset:0;font:11px monospace;color:#ff6}#l b{position:absolute;font-weight:400}</style></head><body><div id="l"></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadModel } from '../src/core/assets.js';
+import { createMaterials } from '../src/materials.js';
+import * as K from '../src/props/kit.js'; import * as M from '../src/props/makers.js'; import { makePapers, makeFilms } from '../src/props/papers.js'; import { makeMaterials } from '../src/props/mats.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement); r.setScissorTest(true);
+const shared = await createMaterials({ renderer: r, quality: { tier: 'medium' } });
+const papers = makePapers(), films = makeFilms(); console.log('>atlas', papers.size.join('x'), 'used', papers.used);
+M.setAtlases(papers.uv, films.uv, await (await fetch('../assets/models/cloth.json')).json());
+const mats = new Map(), get = makeMaterials(shared, papers, films), mat = k => mats.get(k) ?? get(k);
+const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const { loadModel: _l } = {}; const scanM = await (await import('../src/props/mats.js')).scanMaterials({ tier: 'medium' }), models = K.bagsFromScans((await loadModel('scans')).scene); for (const k in scanM) mats.set(k, scanM[k]); window.models = models; window.K = K; window.M = M; window.THREE = THREE;
+window.model = async n => models[n];
+const mesh = b => { const g = new THREE.Group(); for (const [k, p] of b.parts) { const m = new THREE.Mesh(K.toGeometry(p), mat(k)); m.castShadow = m.receiveShadow = true; g.add(m); } return g; };
+// sheet([[label, bag, {yaw, pitch, zoom}]], columns)
+window.sheet = (items, cols = 6, yaw = 0.6, pitch = 0.42) => {
+  const L = document.getElementById('l'); L.innerHTML = ''; const rows = Math.ceil(items.length / cols), W = innerWidth / cols, H = innerHeight / rows; let out = '';
+  items.forEach(([name, bag, o = {}], i) => { const sc = new THREE.Scene(); sc.background = new THREE.Color(0x33373a); sc.environment = env; sc.environmentIntensity = 0.45; const g = mesh(bag); sc.add(g); const { lo, hi } = bag.bounds(), c = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2), R = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 / (o.zoom ?? 1);
+    const cam = new THREE.PerspectiveCamera(28, W / H, R * 0.05, R * 30), a = o.yaw ?? yaw, p = o.pitch ?? pitch, D = R / Math.sin(0.2443) / Math.min(1, W / H) * 0.98; cam.position.set(c.x + Math.sin(a) * Math.cos(p) * D, c.y + Math.sin(p) * D, c.z + Math.cos(a) * Math.cos(p) * D); cam.lookAt(c);
+    const l = new THREE.DirectionalLight(0xfff0dc, 2.6); l.position.set(c.x + R * 1.2, c.y + R * 2, c.z + R * 1.6); l.target.position.copy(c); sc.add(l, l.target);
+    const x = i % cols, y = i / cols | 0; r.setViewport(x * W, innerHeight - (y + 1) * H, W, H); r.setScissor(x * W, innerHeight - (y + 1) * H, W - 1, H - 1); r.render(sc, cam);
+    const b = document.createElement('b'); b.style.left = x * W + 3 + 'px'; b.style.top = y * H + 2 + 'px'; b.textContent = name + ' ' + bag.tris + 't ' + hi.map((v, k) => (v - lo[k]).toFixed(2)).join('x') + ' y' + lo[1].toFixed(2); L.appendChild(b); });
+};
+window.atlas = () => { document.getElementById('l').innerHTML = ''; r.domElement.remove(); papers.texture.image.style.cssText = 'width:100vw'; document.body.appendChild(papers.texture.image); };
+window.filmsheet = () => { papers.texture.image.remove(); document.body.appendChild(films.texture.image); };
+window.READY = true;
+</script></body></html>

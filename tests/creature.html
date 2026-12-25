@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Matron</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000;overflow:hidden}</style></head><body>
+<script type="module">
+// A corridor, a torch, and her. window.go(state...) drives the real creature with a fake player.
+import * as THREE from 'three';
+import { Events } from '../src/core/events.js';
+import { createCreature } from '../src/creature.js';
+import { createNav } from '../src/nav.js';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020303); scene.fog = new THREE.FogExp2(0x05070a, .035);
+const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .05, 60); camera.rotation.order = 'YXZ'; scene.add(camera);
+const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); for (let i = 0; i < 9000; i++) { const v = 120 + Math.random() * 60 | 0; x.fillStyle = `rgba(${v},${v},${v - 12},.35)`; x.fillRect(Math.random() * 256, Math.random() * 256, Math.random() * 14, Math.random() * 14); } const ct = new THREE.CanvasTexture(cv); ct.wrapS = ct.wrapT = 1000; ct.repeat.set(6, 3); ct.colorSpace = 'srgb';
+const wm = new THREE.MeshStandardMaterial({ map: ct, color: 0x9aa294, roughness: .85 }), fm = new THREE.MeshStandardMaterial({ map: ct, color: 0x6a665c, roughness: .4 });
+const add = (w, h, d, px, py, pz, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); o.receiveShadow = o.castShadow = true; scene.add(o); return o; };
+add(4, .1, 44, 0, -.05, 0, fm); add(4, .1, 44, 0, 3.15, 0, wm); add(.2, 3.1, 44, -1.6, 1.55, 0, wm); add(.2, 3.1, 44, 1.6, 1.55, 0, wm); add(4, 3.1, .2, 0, 1.55, -16, wm);
+const amb = new THREE.HemisphereLight(0x8fa4b8, 0x20201c, .10); scene.add(amb);
+const back = new THREE.SpotLight(0xa8c0dd, 0, 30, .8, .8, 2); back.position.set(.6, 2.7, -15.5); back.target.position.set(0, .8, -6); scene.add(back, back.target);
+const torch = new THREE.SpotLight(0xfff0d6, 90, 30, .42, .55, 2); torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.bias = -.0006; torch.shadow.normalBias = .012; torch.shadow.camera.near = .12; camera.add(torch, torch.target); torch.position.set(.16, -.14, 0); torch.target.position.set(0, 0, -6);
+const events = new Events(), level = { colliders: [], doors: new Map() }; for (const [a, b, c, d] of [[-9, -20, -1.5, 40], [1.5, -20, 8.5, 40], [11.5, -20, 20, 40]]) level.colliders.push({ minx: a, minz: b, maxx: c, maxz: d, h: 4 });
+const player = { position: new THREE.Vector3(0, 0, 0), eye: new THREE.Vector3(0, 1.62, 0), velocity: new THREE.Vector3(), yaw: 0, pitch: 0, torchOn: true, battery: 1, crouching: false, hidden: null };
+const ctx = { scene, camera, renderer: r, events, level, nav: createNav(level), player, props: { hides: [] }, state: { phase: 'play' } };
+const c = ctx.creature = await createCreature(ctx); window.C = c; window.T = THREE; window.ctx = ctx; window.torch = torch; window.back = back; window.amb = amb;
+window.log = []; for (const e of ['creature:state', 'creature:step', 'creature:bell', 'caught']) events.on(e, d => log.push(e.slice(9) + (d?.state ?? '')));
+window.step = (n = 30, dt = 1 / 30, f) => { for (let i = 0; i < n; i++) { f?.(i * dt); c.update(dt); } };
+window.cam = (px, py, pz, lx, ly, lz, fov = 68) => { camera.position.set(px, py, pz); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(lx, ly, lz); };
+window.draw = () => { r.info.reset?.(); r.render(scene, camera); return `calls ${r.info.render.calls} tris ${r.info.render.triangles}`; };
+window.pose = (name, dist = 2, o = {}) => { c.spawnAt(o.x ?? 0, -dist, o.yaw ?? Math.PI); c.pose(name); player.position.set(0, 0, 0); if (o.gaze !== false) c.stareAt(new THREE.Vector3(0, 1.62, 0)); step(o.t ?? 60); cam(o.cx ?? 0, o.cy ?? 1.62, o.cz ?? 0, o.lx ?? 0, o.ly ?? 1.35, -dist, o.fov ?? 68); return draw(); };
+// walk/hunt: she comes from z=-from towards the camera for t seconds
+window.move = (mode, from = 9, t = 2, o = {}) => { c.reset(); c.spawnAt(0, -from, Math.PI); player.position.set(0, 0, 8); player.torchOn = false; c.activate(o.level ?? 2); c.brain.path = null; if (mode === 'rage') { c.setRage(true); } else { const g = new THREE.Vector3(o.gx ?? .2, 0, 7); c.brain.state = mode === 'walk' ? 'patrol' : mode; c.brain.pause = 0; c.brain.path = [c.position.clone(), g]; } player.torchOn = false; step(Math.round(t * 30)); };
+// contact sheet: [{run: fn, from: [x,y,z] relative to her, look: height, fov}] drawn into one canvas under plain studio light
+window.sheet = (cells, cols = 4) => { const W = innerWidth, H = innerHeight, rows = Math.ceil(cells.length / cols), w = W / cols, h = H / rows; r.autoClear = false; r.setScissorTest(true); amb.intensity = 9; amb.color.set(0xffffff); torch.intensity = 0; back.intensity = 260; back.position.set(3, 4, 4); scene.children.filter(o => o.isMesh && o.position.y > .5).forEach(o => o.visible = false); r.shadowMap.enabled = true; scene.background.set(window.BG ?? 0x39424a); scene.fog.density = 0;
+  cells.forEach((k, i) => { k.run?.(); const p = c.position, f = k.from; camera.aspect = w / h; camera.fov = k.fov ?? 34; camera.updateProjectionMatrix(); camera.position.set(p.x + f[0], f[1], p.z + f[2]); camera.lookAt(p.x, k.look ?? 1.0, p.z); back.target.position.copy(p); r.setViewport((i % cols) * w, H - (Math.floor(i / cols) + 1) * h, w, h); r.setScissor((i % cols) * w, H - (Math.floor(i / cols) + 1) * h, w, h); r.clear(); r.render(scene, camera); }); };
+window.start = (mode, o = {}) => { ctx.nav.path = (a, b) => [a.clone(), b.clone()]; ctx.nav.lineWalkable = () => true; c.reset(); c.spawnAt(10, 4, Math.PI); player.torchOn = false; player.position.set(10, 0, 30); player.eye.set(10, 1.6, 30); c.activate(2); if (mode === 'hunt' || mode === 'rage') { c.setRage(true); c.brain.rage = mode === 'rage'; c.brain.known.set(10, 0, 30); } else c.brain.state = mode; c.brain.pause = 0; c.brain.path = [c.position.clone(), new THREE.Vector3(10, 0, 29)]; };
+window.READY = true;
+</script></body></html>

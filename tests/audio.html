@@ -1,0 +1,92 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>DEVGARH sound test</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<style>body{margin:0;background:#0b0c0c;color:#b9c2b8;font:12px/1.4 ui-monospace,monospace}canvas{display:block}#pad{padding:8px;display:flex;flex-wrap:wrap;gap:4px}button{background:#1b211d;color:#cfd8cd;border:1px solid #3a443c;padding:5px 8px;font:inherit}</style></head>
+<body><canvas id="c" width="960" height="420"></canvas><div id="pad"></div>
+<script type="module">
+// By hand: open this page and tap the buttons. Headless: await window.sim(name) renders a scripted scene through the real
+// mixer into an OfflineAudioContext, then measures it and draws it.
+import * as THREE from 'three';
+import { Events } from '../src/core/events.js';
+import { rooms, windows as W, doors as D, anchors, roomAt, wallColliders } from '../src/layout.js';
+import { createAudio } from '../src/audio.js';
+import { bank } from '../src/audio/bank.js';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), SR = 44100;
+
+function world() {
+  const camera = new THREE.PerspectiveCamera(); camera.position.set(22, 1.6, 28.6); camera.updateMatrixWorld();
+  const boxes = wallColliders();
+  const hit = (b, a, c) => { let t0 = 0, t1 = 1; for (const [p, d, lo, hi] of [[a.x, c.x - a.x, b.minx, b.maxx], [a.z, c.z - a.z, b.minz, b.maxz]]) { if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; } else { let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; } } return true; };
+  const doors = new Map(D.filter(d => d.kind !== 'arch').map(d => [d.id, { id: d.id, def: d, position: d.axis === 'x' ? V(d.c, 1.05, d.at) : V(d.at, 1.05, d.c), openAmount: 0, dur: 1.25 }]));
+  const shut = (a, c) => { for (const d of doors.values()) { if (d.openAmount > 0.3) continue; const f = d.def, h = f.w / 2, b = f.axis === 'x' ? { minx: f.c - h, maxx: f.c + h, minz: f.at - 0.05, maxz: f.at + 0.05 } : { minz: f.c - h, maxz: f.c + h, minx: f.at - 0.05, maxx: f.at + 0.05 }; if (hit(b, a, c)) return true; } return false; };
+  const ctx = { camera, events: new Events(), state: { phase: 'menu', power: false, fuses: 0 },
+    nav: { losClear: (a, c) => !boxes.some(b => hit(b, a, c)) && !shut(a, c) },
+    level: { doors, windows: W.map(w => ({ id: w.id, room: w.room, position: w.axis === 'z' ? V(w.at, w.sill + w.h / 2, w.c) : V(w.c, w.sill + w.h / 2, w.at) })), fixtures: Object.values(rooms).map(r => ({ position: V((r.rect[0] + r.rect[2]) / 2, r.h - 0.2, (r.rect[1] + r.rect[3]) / 2) })) },
+    player: { eye: camera.position, stamina: 1, battery: 1, torchOn: true, sprinting: false, crouching: false }, creature: { active: false, state: 'dormant', position: V(34, 0, 9.5) } };
+  ctx.go = (x, z, yaw = 0) => { camera.position.set(x, 1.6, z); camera.rotation.y = yaw; camera.updateMatrixWorld(); };
+  ctx.phase = p => { ctx.state.phase = p; ctx.events.emit('phase', { phase: p }); };
+  return ctx;
+}
+
+/* ---------- scripted scenes: [seconds, (ctx, audio) => ...]; tick(ctx, t, dt) moves things ---------- */
+const walk = (c, t, dt, k = 0.62) => { c._s = (c._s ?? 0) + dt; if (c._s > k) { c._s = 0; const p = c.camera.position, r = roomAt(p.x, p.z); c.events.emit('step', { pos: p, surface: r?.startsWith('corridor') ? 'tile' : c.surf ?? 'tile', run: k < 0.45, crouch: k > 0.9 }); } };
+const her = (c, t, dt, x, z, k = 1.0) => { c.creature.position.set(x, 0, z); c._h = (c._h ?? 0) + dt; if (c._h > k) { c._h = 0; c.events.emit('creature:step', { pos: c.creature.position }); c._n = (c._n ?? 0) + 1; if (c._n % 3 === 0) c.events.emit('creature:bell', { pos: c.creature.position }); } };
+const scenes = {
+  explore: { len: 40, at: [[0, c => { c.phase('play'); c.go(22, 28.6); c.level.doors.get('front').openAmount = 1; }], [3.2, c => { const d = c.level.doors.get('front'); d.openAmount = 0; c.events.emit('door', { door: d, action: 'slam' }); c.events.emit('scare', { name: 'front_slam' }); }], [30, c => c.events.emit('torch', { on: false })], [33, c => c.events.emit('torch', { on: true })]],
+    tick: (c, t, dt, a) => { a.setTension(0.06); a.setHeartbeat(0); if (t > 9 && t < 24) { c.go(22 - (t - 9) * 0.8, 28.6 - Math.min(7, (t - 9) * 1.4), 0.6); walk(c, t, dt); } } },
+  bell: { len: 30, at: [[0, c => { c.phase('play'); c.go(12, 21.5, -Math.PI / 2); c.creature.active = true; c.creature.state = 'patrol'; }]],
+    tick: (c, t, dt, a) => { const x = 35 - t * 0.72; her(c, t, dt, x, 21.5); const d = x - 12; a.setTension(Math.max(0.15, 0.75 * Math.max(0, 1 - d / 13))); a.setHeartbeat(Math.max(0, a.debug.tension * 1.25 - 0.4)); } },
+  walls: { len: 24, at: [[0, c => { c.phase('play'); c.go(22, 15.5); c.creature.active = true; c.creature.state = 'patrol'; }], [12, c => { c.level.doors.get('records_n').openAmount = 1; }]],
+    tick: (c, t, dt, a) => { her(c, t, dt, 22, 9.5); a.setTension(0.15); a.setHeartbeat(0); } },
+  hunt: { len: 26, at: [[0, c => { c.phase('play'); c.go(12, 9.5, -Math.PI / 2); c.creature.active = true; c.creature.state = 'patrol'; }], [4, c => { c.creature.state = 'hunt'; c.events.emit('creature:see', {}); c.events.emit('creature:state', { state: 'hunt' }); }], [18, c => { c.creature.state = 'search'; c.events.emit('creature:lose', {}); }]],
+    tick: (c, t, dt, a) => { const h = t > 4 && t < 18; her(c, t, dt, t < 4 ? 30 : Math.max(16, 30 - (t - 4) * 2), 9.5, h ? 0.38 : 1); if (h) { c.player.sprinting = t < 9; c.player.stamina = Math.max(0, 1 - (t - 4) / 5); walk(c, t, dt, 0.36); } a.setTension(h ? 0.9 : 0.35); a.setHeartbeat(h ? 0.75 : 0.05); } },
+  locker: { len: 18, at: [[0, c => { c.phase('play'); c.go(7.55, 14.6); c.creature.active = true; c.creature.state = 'search'; }], [2, c => c.events.emit('hide', { hide: { position: V(7.55, 1, 14.6) }, inside: true })], [14, c => c.events.emit('hide', { hide: { position: V(7.55, 1, 14.6) }, inside: false })]],
+    tick: (c, t, dt, a) => { her(c, t, dt, 7.0 - Math.abs(t - 9) * 0.9, 12.5, 1.1); a.setTension(0.5); a.setHeartbeat(0.3); } },
+  kill: { len: 16, at: [[0, c => { c.phase('play'); c.go(20, 21.5); c.creature.active = true; c.creature.state = 'hunt'; }], [4, c => { c.phase('caught'); c.events.emit('scare', { name: 'kill' }); }], [9, c => { c.creature.active = false; c.phase('play'); c.go(2.6, 12.5); }]],
+    tick: (c, t, dt, a) => { if (t < 4) her(c, t, dt, 20, 21.5 - (4.4 - t) * 0.1, 0.38); a.setTension(t < 4 ? 1 : 0.05); a.setHeartbeat(t < 4 ? 0.85 : 0); } },
+  power: { len: 24, at: [[0, (c, a) => { c.phase('play'); c.go(14.6, 1.8); a.play('lever', { position: V(...anchors.fuseBox.pos) }); }], [0.9, (c, a) => a.play('generator_start', { position: V(...anchors.generator.pos) })], [3.1, (c, a) => { c.state.power = true; c.events.emit('power', { on: true }); a.play('bolt_release', { position: V(22, 1.05, 31) }); }], [5.6, c => { c.creature.active = true; c.creature.state = 'hunt'; c.creature.position.set(34.5, 0, 9.5); c.events.emit('scare', { name: 'rage' }); }]],
+    tick: (c, t, dt, a) => { if (t > 7) { c.go(12 + (t - 7) * 0.9, 9.5, 0); walk(c, t, dt, 0.36); } if (t > 5.6) her(c, t, dt, 34.5 - (t - 5.6) * 0.5, 9.5, 0.34); a.setTension(t > 5.6 ? 0.95 : 0.1); a.setHeartbeat(t > 5.6 ? 0.8 : 0); } },
+  weather: { len: 22, at: [[0, c => { c.phase('play'); c.go(1.6, 12.5, Math.PI / 2); }], [2, c => c.events.emit('lightning', { strength: 1, distance: 300 })], [11, c => c.events.emit('lightning', { strength: 0.6, distance: 2600 })]], tick: (c, t, dt, a) => { a.setTension(0.06); a.setHeartbeat(0); } },
+  phone: { len: 16, at: [[0, (c, a) => { c.phase('play'); c.go(14.2, 26.6); c._r = a.loop('phone_ring', { position: V(13.2, 0.9, 27.6), volume: 0.8, fade: 0 }); }], [6.4, (c, a) => { c._r.stop(0.05); a.play('phone_voice', { position: V(13.15, 0.95, 27.6) }); }]], tick: (c, t, dt, a) => { a.setTension(0.08); a.setHeartbeat(0); } },
+};
+
+/* ---------- measuring ---------- */
+function kw(x, sr) { const bq = (x, b, a) => { const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = b[0] * x[i] + b[1] * x1 + b[2] * x2 - a[0] * y1 - a[1] * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  let K = Math.tan(Math.PI * 1681.97 / sr), Vh = 10 ** (4 / 20), Vb = Vh ** 0.49967, Q = 0.70718, a0 = 1 + K / Q + K * K; x = bq(x, [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0], [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0]);
+  K = Math.tan(Math.PI * 38.135 / sr); Q = 0.50033; a0 = 1 + K / Q + K * K; return bq(x, [1, -2, 1], [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0]); }
+function measure(buf) {
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), sr = buf.sampleRate, kl = kw(L, sr), kr = kw(R, sr), hop = sr >> 1, w = Math.floor(sr * 0.4), m = []; let pk = 0, bad = 0;
+  for (let i = 0; i < L.length; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); if (a > pk) pk = a; if (!(a < 1)) bad++; }
+  for (let i = 0; i + w <= L.length; i += hop) { let s = 0; for (let j = i; j < i + w; j++) s += kl[j] * kl[j] + kr[j] * kr[j]; m.push(Math.round(-0.691 + 10 * Math.log10(s / w + 1e-12))); }
+  return { peakDb: +(20 * Math.log10(pk)).toFixed(1), over: bad, maxM: Math.max(...m), median: [...m].sort((a, b) => a - b)[m.length >> 1], perHalfSec: m.join(' ') };
+}
+function draw(buf, title) {
+  const c = document.getElementById('c'), g = c.getContext('2d'), X = c.width, H = 330, n = 2048, sr = buf.sampleRate, x = buf.getChannelData(0), y = buf.getChannelData(1), im = g.createImageData(X, H);
+  const re = new Float64Array(n), ii = new Float64Array(n), mag = new Float64Array(n / 2);
+  const fft = () => { for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [ii[i], ii[j]] = [ii[j], ii[i]]; } } for (let l = 2; l <= n; l <<= 1) { const a = -2 * Math.PI / l; for (let i = 0; i < n; i += l) for (let k = 0; k < l / 2; k++) { const wr = Math.cos(a * k), wi = Math.sin(a * k), u = i + k, v = u + l / 2, tr = re[v] * wr - ii[v] * wi, ti = re[v] * wi + ii[v] * wr; re[v] = re[u] - tr; ii[v] = ii[u] - ti; re[u] += tr; ii[u] += ti; } } };
+  g.fillStyle = '#0b0c0c'; g.fillRect(0, 0, X, c.height);
+  for (let px = 0; px < X; px++) { const o = Math.floor(px / X * (x.length - n)); for (let i = 0; i < n; i++) { re[i] = (x[o + i] + y[o + i]) * 0.5 * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); ii[i] = 0; } fft(); for (let i = 0; i < n / 2; i++) mag[i] = 10 * Math.log10((re[i] ** 2 + ii[i] ** 2) / n / n * 16 + 1e-14);
+    for (let py = 0; py < H; py++) { const f = 40 * (14000 / 40) ** (1 - py / H), v = Math.max(0, Math.min(1, (mag[Math.min(n / 2 - 1, Math.round(f * n / sr))] + 105) / 85)), q = (py * X + px) * 4; im.data[q] = 255 * Math.min(1, v * 1.7); im.data[q + 1] = 255 * Math.max(0, v * 1.8 - 0.75); im.data[q + 2] = 255 * (v < 0.45 ? v * 1.1 : Math.max(0, 0.5 - (v - 0.45)) + Math.max(0, v - 0.85) * 4); im.data[q + 3] = 255; } }
+  g.putImageData(im, 0, 0); g.fillStyle = '#7fb3a0'; const st = x.length / X;
+  for (let px = 0; px < X; px++) { let m = 0; for (let i = Math.floor(px * st); i < (px + 1) * st; i += 3) m = Math.max(m, Math.abs(x[i]), Math.abs(y[i])); g.fillRect(px, 375 - m * 43, 1, m * 86 + 0.5); }
+  g.fillStyle = '#e8e4d2'; g.font = '13px monospace'; g.fillText(title, 8, 16); for (const f of [100, 300, 1000, 3000, 10000]) g.fillText(f, X - 44, H * (1 - Math.log(f / 40) / Math.log(350)) + 4); for (let s = 0; s < buf.duration; s += 2) g.fillText(s, s / buf.duration * X, 416);
+}
+window.sim = async (name, { tier = 'high' } = {}) => {
+  const S = scenes[name], oac = new OfflineAudioContext(2, S.len * SR, SR), ctx = world(), a = createAudio(ctx, { ac: oac, tier }); await a.ready; for (const n of ['lever', 'generator_start', 'generator_run', 'lights_hum_on', 'lights_hum', 'music_escape', 'matron_scream', 'ending_rain']) await a.engine.ensure(n);
+  const dt = 1 / 30, todo = S.at.map(x => [...x]), log = []; let t = 0, most = 0;
+  const step = () => { while (todo.length && todo[0][0] <= t + 1e-6) todo.shift()[1](ctx, a); S.tick?.(ctx, t, dt, a); a.update(dt); most = Math.max(most, a.engine.voices.size); if (Math.abs(t % 4 - 2) < dt / 2) log.push(t.toFixed(0) + 's ' + JSON.stringify(a.debug.layers)); t += dt; };
+  step(); for (let k = 1; k * dt < S.len - 0.02; k++) oac.suspend(k * dt).then(() => { try { step(); } catch (e) { console.error(e); } oac.resume(); });
+  const w0 = performance.now(), buf = await oac.startRendering(), cost = (performance.now() - w0) / 1000 / S.len; window.LAST = buf; draw(buf, name + ' (' + tier + ')'); const m = measure(buf); return `${name}: peak ${m.peakDb} dBFS, over ${m.over}, loudest ${m.maxM}, median ${m.median} LUFS, max voices ${most}, render cost ${(cost * 100).toFixed(1)}% of real time\n  each 0.5 s: ${m.perHalfSec}\n  ${log.join('\n  ')}`;
+};
+
+// A steady source moved round the head: right must be louder on the right, and a wall must take level and top end away.
+window.aim = async () => { const out = []; for (const [label, x, z, lx, lz] of [['right', 24, 21.5, 20, 21.5], ['left', 16, 21.5, 20, 21.5], ['front', 20.5, 20.6, 20.5, 22.6], ['same room 4 m', 24, 21.5, 20, 21.5], ['through a wall 4 m', 22, 18, 22, 22]]) {
+  const oac = new OfflineAudioContext(2, 2 * SR, SR), c = world(), a = createAudio(c, { ac: oac, tier: 'high' }); await a.engine.ensure('radio_static'); c.phase('intro'); c.go(lx, lz, 0); a.update(0.001); a.engine.buses.amb.gain.value = 0; a.loop('radio_static', { position: V(x, 1.5, z), fade: 0 });
+  const b = await oac.startRendering(), e = (ch, hf) => { const d = b.getChannelData(ch); let s = 0, p = 0; for (let i = SR; i < 2 * SR; i++) { const v = hf ? d[i] - p : d[i]; p = d[i]; s += v * v; } return 10 * Math.log10(s / SR + 1e-12); }; out.push(`${label}: L ${e(0).toFixed(1)} R ${e(1).toFixed(1)} dB, brightness ${(e(0, 1) - e(0)).toFixed(1)}`); } return out.join('\n'); };
+
+/* ---------- by hand ---------- */
+const live = world(), audio = createAudio(live, { tier: new URLSearchParams(location.search).get('q') ?? 'high' }); window.audio = audio; window.world = live;
+const pad = document.getElementById('pad'), btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; pad.append(b); };
+let on = {}; live.phase('play'); setInterval(() => audio.update(1 / 30), 33);
+for (const n of audio.names) btn(n, () => { audio.unlock(); if (bank[n].loop) { on[n] ? (on[n].stop(0.4), on[n] = null) : on[n] = audio.loop(n); } else audio.play(n); });
+await audio.ready; window.READY = true;
+</script></body></html>

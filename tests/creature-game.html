@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Matron in the building</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style></head><body><canvas id="view"></canvas>
+<script type="module">
+// The Matron with the real building, lights and film look. at({...}) poses or walks her and draws one frame.
+import * as THREE from 'three';
+import { quality } from '../src/core/settings.js';
+import { Events } from '../src/core/events.js';
+import { Interactables } from '../src/core/interact.js';
+import { createRenderer, look } from '../src/render.js';
+import { createMaterials } from '../src/materials.js';
+import { createAtmosphere } from '../src/atmosphere.js';
+import { createLevel } from '../src/level.js';
+import { createNav, createCreature } from '../src/creature-api.js';
+try {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 70); camera.rotation.order = 'YXZ'; scene.add(camera);
+  const ctx = { scene, camera, events: new Events(), interactables: new Interactables(), state: { phase: 'play', power: false } };
+  const view = ctx.view = createRenderer(document.getElementById('view'), { quality }); view.autoQuality = false; ctx.renderer = view.renderer; view.setScene(scene, camera);
+  ctx.materials = await createMaterials({ renderer: view.renderer, quality });
+  ctx.level = await createLevel(ctx, { quality }); if (ctx.level.group && !ctx.level.group.parent) scene.add(ctx.level.group);
+  ctx.nav = createNav(ctx.level); ctx.props = { hides: [] };
+  const P = ctx.player = { torchOn: true, battery: 1, torchLevel: 1, position: new THREE.Vector3(), eye: new THREE.Vector3(), velocity: new THREE.Vector3(), yaw: 0, pitch: 0, crouching: false, hidden: null };
+  const c = ctx.creature = await createCreature(ctx); const atm = ctx.atmosphere = await createAtmosphere(ctx, { quality });
+  Object.assign(window, { ctx, view, atm, THREE, look, C: c }); window.log = []; for (const e of ['creature:state', 'creature:step', 'creature:bell', 'caught']) ctx.events.on(e, d => log.push(e.slice(9) + (d?.state ?? '')));
+  window.see = ({ x = 22, y = 1.62, z = 9.5, yaw = 0, pitch = -0.05, torch = true, settle = 1, fov = 68, power } = {}) => {
+    if (power !== undefined) { ctx.state.power = power; atm.setPower(power); }
+    camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(x, y, z); camera.rotation.set(pitch, yaw, 0); camera.updateMatrixWorld(); P.position.set(x, 0, z); P.eye.set(x, y, z); P.yaw = yaw; P.pitch = pitch; P.torchOn = torch; P.torchLevel = torch ? 1 : 0;
+    ctx.level.setVisibleFrom?.(x, z); for (let t = 0; t < settle; t += .05) { atm.update(.05); ctx.level.update(.05); } view.render(.5); return `calls ${view.info.calls} tris ${view.info.triangles}`; };
+  // she stands `dist` in front of the camera in the north corridor, facing it
+  window.pose = (name, dist = 2, o = {}) => { const x = o.x ?? 20; c.spawnAt(x + dist, 9.5 + (o.dz ?? 0), o.yaw ?? Math.PI / 2); c.pose(name); if (o.gaze !== false) c.stareAt(new THREE.Vector3(x, 1.62, 9.5)); for (let i = 0; i < (o.t ?? 60); i++) c.update(1 / 30); return see({ x, z: 9.5, yaw: -Math.PI / 2, ...o }); };
+  window.move = (mode, dist = 6, secs = 2, o = {}) => { const x = 14, sp = { patrol: 1, investigate: 1.5, search: 1, hunt: 3.1, rage: 4.1 }[mode] * secs; P.position.set(x - 6, 0, 9.5); P.torchOn = false; c.reset(); c.spawnAt(x + dist + sp, 9.5, Math.PI / 2); c.activate(2); if (mode === 'hunt' || mode === 'rage') c.setRage(true), c.brain.rage = mode === 'rage'; else { c.brain.state = mode; }
+    c.brain.pause = 0; c.brain.path = [c.position.clone(), new THREE.Vector3(9, 0, 9.5)]; if (mode === 'hunt') { c.brain.known.set(9, 0, 9.5); } const N = Math.round(secs * 30); for (let i = 0; i < N; i++) c.update(1 / 30); return see({ x, z: 9.5, yaw: -Math.PI / 2, ...o }) + ' at ' + c.position.x.toFixed(2) + ' ' + c.state; };
+  // kill(T): run the ending up to T seconds with the camera moving as player.js moves it. kill(0) restarts, with her `from` metres away in direction `ang`.
+  let KT = 0; window.kill = (T, o = {}) => { const x = 20, z = 9.5; if (!T) { c.reset(); c.spawnAt(x + Math.cos(o.ang ?? 0) * (o.from ?? 1), z + Math.sin(o.ang ?? 0) * (o.from ?? 1), 1.2); P.torchOn = o.torch ?? true; camera.position.set(x, 1.62, z); camera.rotation.set(0, -Math.PI / 2, 0); c.activate(2); for (let i = 0; i < 3; i++) c.update(1 / 30); window.killed = false; c.kill(camera).then(() => killed = true); KT = 0; T = .03; }
+    while (KT < T) { KT += 1 / 60; camera.position.y = 1.62 - .2 * Math.min(1, Math.max(0, KT - 1.1) / .6); camera.rotation.set(.06, -Math.PI / 2 + Math.sin(KT * 40) * .01 * Math.max(0, .7 - KT), 0); camera.updateMatrixWorld(); c.update(1 / 60); }
+    return see({ x, z, y: camera.position.y, yaw: -Math.PI / 2, pitch: .06, torch: P.torchOn, settle: .2 }) + ' T ' + KT.toFixed(2) + ' face ' + c.face.clone().sub(camera.position).toArray().map(v => v.toFixed(2)) + ' pos ' + c.position.toArray().map(v => v.toFixed(2)) + ' done ' + killed; };
+  console.log('>ready');
+} catch (e) { console.log('>ERR ' + (e.stack || e)); }
+window.READY = true;
+</script></body></html>

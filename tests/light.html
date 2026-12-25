@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Light test</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style></head><body><canvas id="view"></canvas>
+<script type="module">
+// ?real=1 uses src/level.js when it exists. window.shot({x,z,yaw,pitch,torch,battery,settle,...}) draws one frame.
+import * as THREE from 'three';
+import { quality } from '../src/core/settings.js';
+import { Events } from '../src/core/events.js';
+import { Interactables } from '../src/core/interact.js';
+import { createRenderer, look } from '../src/render.js';
+import { createMaterials } from '../src/materials.js';
+import { createAtmosphere } from '../src/atmosphere.js';
+import { mockLevel } from './light-mock.js';
+const Q = new URLSearchParams(location.search);
+try {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 70); camera.rotation.order = 'YXZ'; scene.add(camera);
+  const ctx = { scene, camera, events: new Events(), interactables: new Interactables(), state: { phase: 'play', power: false } };
+  const view = ctx.view = createRenderer(document.getElementById('view'), { quality }); view.autoQuality = false; ctx.renderer = view.renderer; view.setScene(scene, camera);
+  ctx.materials = await createMaterials({ renderer: view.renderer, quality });
+  const openDoors = (Q.get('open') ?? 'wardA_n,wardA_s,recep_lobby').split(',');
+  if (Q.has('real')) { const { createLevel } = await import('../src/level.js'); ctx.level = await createLevel(ctx, { quality }); if (ctx.level.group && !ctx.level.group.parent) scene.add(ctx.level.group); for (const id of openDoors) { const d = ctx.level.doors.get(id); d && d.setOpen(true, 50); } for (let i = 0; i < 40; i++) ctx.level.update(0.05); }
+  else ctx.level = mockLevel(ctx, { openDoors });
+  ctx.player = { torchOn: true, battery: 1, position: new THREE.Vector3() };
+  const atm = ctx.atmosphere = await createAtmosphere(ctx, { quality });
+  Object.assign(window, { ctx, view, atm, THREE, look });
+  window.shot = async ({ x = 22, y = 1.62, z = 9.5, yaw = 0, pitch = -0.05, torch = true, battery = 1, settle = 1.5, dt = 0.05, phase = 'play', fx = {}, draw = true, dist } = {}) => {
+    ctx.state.phase = phase; camera.position.set(x, y, z); camera.rotation.set(pitch, yaw, 0); camera.updateMatrixWorld(); ctx.player.position.set(x, 0, z); ctx.player.torchOn = torch; ctx.player.battery = battery;
+    ctx.level.setVisibleFrom?.(x, z); view.setFx({ danger: 0, pain: 0, glitch: 0, blackout: 0, ...fx });
+    for (let t = 0; t < settle; t += dt) atm.update(dt);
+    if (draw) { for (let i = 0; i < 1; i++) view.render(dt < 0.02 ? dt : 0.5); return `calls ${view.info.calls} tris ${view.info.triangles} exp ${look.exposure.toFixed(2)} hit ${atm.torch.hitDistance.toFixed(2)} prog ${view.renderer.info.programs.length}`; }
+  };
+  // lightning, stopped at its brightest
+  window.flash = async (o, min = 0.75) => { await shot({ ...o, torch: o.torch ?? false, settle: 6, draw: false }); let r; for (let k = 0; k < 40; k++) { atm.lightning(1); for (let i = 0; i < 20; i++) { atm.update(0.01); if (atm.weather.flash > min) return shot({ ...o, torch: o.torch ?? false, settle: 0.001, dt: 0.002 }).then(r => { view.render(0.5); return r + ' flash ' + atm.weather.flash.toFixed(2); }); } } return 'no flash'; };
+  // the frame multiplied by k, to look for banding in the darks
+  window.amplify = k => { const g = view.renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, b = new Uint8Array(w * h * 4); view.render(0.001); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); const c = document.createElement('canvas'); c.id = 'amp'; c.width = w; c.height = h; c.style.cssText = 'position:fixed;inset:0;z-index:9'; const x = c.getContext('2d'), d = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w * 4; i++) d.data[y * w * 4 + i] = i % 4 === 3 ? 255 : b[(h - 1 - y) * w * 4 + i] * k; x.putImageData(d, 0, 0); document.body.append(c); };
+  // reads back the drawn frame: mean and dark percentiles, to catch crushed blacks
+  window.stats = () => { const g = view.renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, b = new Uint8Array(w * h * 4); view.render(0.001); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); const L = []; for (let i = 0; i < b.length; i += 28) L.push(b[i] * 0.3 + b[i + 1] * 0.59 + b[i + 2] * 0.11); L.sort((a, c) => a - c); return [0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99].map(p => p + ':' + L[Math.floor(L.length * p)].toFixed(1)).join(' '); };
+  console.log('>ready samples ' + view.post.samples + ' packed ' + view.post.packed + ' tier ' + quality.tier);
+} catch (e) { console.log('>ERR ' + (e.stack || e)); }
+window.READY = true;
+</script></body></html>

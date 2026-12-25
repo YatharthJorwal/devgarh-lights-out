@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Probe</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<style>body{margin:0;background:#000}#o{position:fixed;color:#0f0;top:0;left:0;margin:0}</style></head><body><pre id="o"></pre>
+<script type="module">
+const o=document.getElementById('o'),log=s=>{o.textContent+=s+'\n';console.log('>'+s)};
+try{const THREE=await import('three');const {loadModel}=await import('../src/core/assets.js');
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,50);c.position.set(1.6,1.4,2);c.lookAt(0,.5,0);
+const l=new THREE.SpotLight(0xfff0d8,60,20,.5,.6);l.position.set(1,2,2.5);s.add(l,l.target,new THREE.HemisphereLight(0x8899aa,0x221100,.4));
+const g=await loadModel('wheelchair');s.add(g.scene);let m;g.scene.traverse(x=>{if(x.isMesh)m=x});
+log('model ok map '+(m.material.map?.image?.width));r.render(s,c);log('rendered tris '+r.info.render.triangles)}catch(e){log('ERR '+(e.stack||e))}
+window.READY=true;
+</script></body></html>
