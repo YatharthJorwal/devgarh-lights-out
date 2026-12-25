@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Devgarh: Lights Out</title>
+<meta name="claude:search" content="A realistic first-person 3D horror game played in the browser on a phone or computer. You are an electrician locked inside an abandoned hill sanatorium in the monsoon of 1994, looking for four fuses with a torch while a blindfolded matron with a handbell hunts for any light. Dark, photographic, torchlit survival horror with hiding, notes and two endings.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="./src/style.css">
+<style>
+html,body{margin:0;height:100%;background:#050505;color:#d8d2c0;overflow:hidden;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#boot{position:fixed;inset:0;display:grid;place-items:center;font:16px/1.5 Georgia,serif;background:#050505;text-align:center;padding:24px}
+#boot[hidden]{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="ui"></div>
+<div id="boot">Devgarh Sanatorium</div>
+<script>
+// If the 3D library cannot load or the page fails at start, say so instead of staying black.
+window.addEventListener('error', e => { const b = document.getElementById('boot'); if (!window.GAME_READY && b) { b.hidden = false; b.textContent = 'The game could not start: ' + (e.message || 'a file did not load') + '. Reload to try again.'; } });
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

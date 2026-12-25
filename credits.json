@@ -1,0 +1,651 @@
+{
+ "audio": [
+  {
+   "name": "All sounds in assets/audio (59 files)",
+   "source": "Synthesised for this game by tools/sound-synth (numpy, scipy). No recordings, samples or voice models were used.",
+   "url": "",
+   "licence": "Original work, part of this project"
+  }
+ ],
+ "creature": [
+  {
+   "name": "MakeHuman base mesh hm08, body and face targets, default skeleton and weights (morphed, re-posed, re-sculpted and re-textured for the Matron)",
+   "source": "MakeHuman, makehumancommunity/makehuman, makehuman/data/{3dobjs,targets,rigs}",
+   "url": "https://github.com/makehumancommunity/makehuman",
+   "licence": "CC0 1.0 (LICENSE.md section C, LICENSE.ASSETS.md)"
+  },
+  {
+   "name": "Uniform, veil, gauze, hair, handbell, all textures, animation and behaviour",
+   "source": "Made for this game (tools/matron-*, src/creature/*)",
+   "url": "",
+   "licence": "Original work"
+  }
+ ],
+ "level": [
+  {
+   "name": "Hanging Industrial Lamp (hanging_industrial_lamp)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/hanging_industrial_lamp",
+   "licence": "CC0"
+  },
+  {
+   "name": "Modular Industrial Pipes 01 (modular_industrial_pipes_01)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/modular_industrial_pipes_01",
+   "licence": "CC0"
+  }
+ ],
+ "light": [],
+ "materials": [
+  {
+   "name": "ambientCG PaintedPlaster013",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedPlaster013",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG PaintedPlaster012",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedPlaster012",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG PaintedPlaster009",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedPlaster009",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG PaintedPlaster008",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedPlaster008",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG PaintedPlaster017",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedPlaster017",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Plaster007",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Plaster007",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Concrete034",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Concrete034",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Concrete035",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Concrete035",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Concrete036",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Concrete036",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Concrete023",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Concrete023",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Bricks097",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Bricks097",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Terrazzo012",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Terrazzo012",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Tiles109",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Tiles109",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Tiles133C",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Tiles133C",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Tiles133D",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Tiles133D",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG WoodFloor041",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=WoodFloor041",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Wood060",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Wood060",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Wood067",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Wood067",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG PaintedMetal010",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedMetal010",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG PaintedMetal012",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedMetal012",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG PaintedMetal014",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=PaintedMetal014",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Rust005",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Rust005",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Metal056C",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Metal056C",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Metal062C",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Metal062C",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Metal048C",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Metal048C",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Metal047B",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Metal047B",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Fabric066",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Fabric066",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Leather033B",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Leather033B",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Rubber004",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Rubber004",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Plastic012B",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Plastic012B",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Paper003",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Paper003",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Paper006",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Paper006",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Ground109",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Ground109",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG SurfaceImperfections003",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections003",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG SurfaceImperfections009",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections009",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG SurfaceImperfections011",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections011",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG SurfaceImperfections014",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections014",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG SurfaceImperfections015",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections015",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Scratches002",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Scratches002",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Scratches003",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Scratches003",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Fingerprints004",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Fingerprints004",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Smear002",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Smear002",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Leaking003",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Leaking003",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Leaking007",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Leaking007",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG Leaking008",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=Leaking008",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "ambientCG ScatteredLeaves006",
+   "source": "ambientCG (Lennart Demes)",
+   "url": "https://ambientcg.com/view?id=ScatteredLeaves006",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "League Gothic (subset, in assets/tex/fonts.json)",
+   "source": "Google Fonts",
+   "url": "https://fonts.google.com/specimen/League+Gothic",
+   "licence": "SIL OFL 1.1"
+  },
+  {
+   "name": "Old Standard TT (subset, in assets/tex/fonts.json)",
+   "source": "Google Fonts",
+   "url": "https://fonts.google.com/specimen/Old+Standard+TT",
+   "licence": "SIL OFL 1.1"
+  },
+  {
+   "name": "Rozha One (subset, in assets/tex/fonts.json)",
+   "source": "Google Fonts",
+   "url": "https://fonts.google.com/specimen/Rozha+One",
+   "licence": "SIL OFL 1.1"
+  },
+  {
+   "name": "Special Elite (subset, in assets/tex/fonts.json)",
+   "source": "Google Fonts",
+   "url": "https://fonts.google.com/specimen/Special+Elite",
+   "licence": "Apache 2.0"
+  },
+  {
+   "name": "Homemade Apple (subset, in assets/tex/fonts.json)",
+   "source": "Google Fonts",
+   "url": "https://fonts.google.com/specimen/Homemade+Apple",
+   "licence": "Apache 2.0"
+  }
+ ],
+ "props": [
+  {
+   "name": "Painted Wooden Cabinet (Poly Haven, Kirill Sannikov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/painted_wooden_cabinet",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Wheelchair 01 (Poly Haven, Garreth Dean)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wheelchair_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Old Bed Frame (Poly Haven, Luca B)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/old_bed_frame",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Painted Wooden Chair 02 (Poly Haven, Kirill Sannikov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/painted_wooden_chair_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Painted Wooden Bench (Poly Haven, Kirill Sannikov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/painted_wooden_bench",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Wooden Table 01 (Poly Haven, Ethan Place)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/WoodenTable_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Painted Wooden Nightstand (Poly Haven, Kirill Sannikov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/painted_wooden_nightstand",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Marble Bust 01 (Poly Haven, Rico Cilliers)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/marble_bust_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Vintage Suitcase (Poly Haven, Maximilian Schuster)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_suitcase",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Rockingchair 01 (Poly Haven, Jorge Camacho)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Rockingchair_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Vintage Grandfather Clock 01 (Poly Haven, Yann Kervran, James Ray Cock)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Vintage Crutches 01 (Poly Haven, James Ray Cock)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_crutches_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Painted Wooden Stool (Poly Haven, Kirill Sannikov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/painted_wooden_stool",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Lantern 01 (Poly Haven, Rajil Jose Macatangay)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Lantern_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Vintage Oil Lamp (Poly Haven, Monsta3D)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_oil_lamp",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Medical Box (Poly Haven, Ulan Cabanilla)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/medical_box",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "School Desk 01 (Poly Haven, Ethan Place)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/SchoolDesk_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Carved Wooden Elephant (Poly Haven, Greg Zaal)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/carved_wooden_elephant",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Metal Office Desk (Poly Haven, Ulan Cabanilla)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/metal_office_desk",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Vintage Cabinet 01 (Poly Haven, Rico Cilliers)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_cabinet_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Old Military Compressor (Poly Haven, Brian Speight)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/old_military_compressor",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Tool Cart (Poly Haven, Savva Zakharov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/tool_cart",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Worn Metal Rack (Poly Haven, Luca B)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/worn_metal_rack",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Wooden Bookshelf Worn (Poly Haven, Ulan Cabanilla)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_bookshelf_worn",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Barrel 03 (Poly Haven, Serhii Khromov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/barrel_03",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Arm Chair 01 (Poly Haven, Kirill Sannikov)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ArmChair_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Chemistry Set (Poly Haven, Ji\u0159\u00ed Pt\u00e1\u010dek)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/chemistry_set",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Vintage Microscope (Poly Haven, Luis Jos\u00e9 Fern\u00e1ndez Rodr\u00edguez)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_microscope",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Metal Stool 02 (Poly Haven, Ulan Cabanilla)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/metal_stool_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Wooden Bucket 02 (Poly Haven, James Ray Cock)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_bucket_02",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Metal Jug (Poly Haven, Anzor Lezhava)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/metal_jug",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Street Rat (Poly Haven, Sean Buckley)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/street_rat",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Cardboard Box 01 (Poly Haven, Rahul Chaudhary)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/cardboard_box_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Wooden Crate 01 (Poly Haven, James Ray Cock)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_crate_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Metal Jerrycan (Poly Haven, Sean Buckley)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/metal_jerrycan",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Wooden Ladder (Poly Haven, Miroslav Turura)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_ladder",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Metal Toolbox (Poly Haven, Mateusz Sadek)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/metal_toolbox",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Bench Vice 01 (Poly Haven, Yann Kervran, Antanas Kep)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/bench_vice_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Pipe Wrench (Poly Haven, Will Evarts)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/pipe_wrench",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Can Rusted (Poly Haven, Rahul Chaudhary)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/can_rusted",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Tea Set 01 (Poly Haven, James Ray Cock, Rico Cilliers, Jurita Burger)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/tea_set_01",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Round Spectacles (Poly Haven, Sean Buckley)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/round_spectacles",
+   "licence": "CC0 1.0"
+  },
+  {
+   "name": "Mantel Clock 01 (Poly Haven, Yann Kervran, Rico Cilliers)",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/mantel_clock_01",
+   "licence": "CC0 1.0"
+  }
+ ],
+ "ui": [
+  {
+   "name": "Anek Devanagari",
+   "source": "Google Fonts (Ek Type)",
+   "url": "https://fonts.google.com/specimen/Anek+Devanagari",
+   "licence": "SIL Open Font License 1.1"
+  },
+  {
+   "name": "Besley",
+   "source": "Google Fonts (Owen Earl)",
+   "url": "https://fonts.google.com/specimen/Besley",
+   "licence": "SIL Open Font License 1.1"
+  },
+  {
+   "name": "Cutive Mono",
+   "source": "Google Fonts (Vernon Adams)",
+   "url": "https://fonts.google.com/specimen/Cutive+Mono",
+   "licence": "SIL Open Font License 1.1"
+  },
+  {
+   "name": "La Belle Aurore",
+   "source": "Google Fonts (Kimberly Geswein)",
+   "url": "https://fonts.google.com/specimen/La+Belle+Aurore",
+   "licence": "SIL Open Font License 1.1"
+  },
+  {
+   "name": "Cedarville Cursive",
+   "source": "Google Fonts (Kimberly Geswein)",
+   "url": "https://fonts.google.com/specimen/Cedarville+Cursive",
+   "licence": "SIL Open Font License 1.1"
+  },
+  {
+   "name": "Nothing You Could Do",
+   "source": "Google Fonts (Kimberly Geswein)",
+   "url": "https://fonts.google.com/specimen/Nothing+You+Could+Do",
+   "licence": "SIL Open Font License 1.1"
+  },
+  {
+   "name": "Chelsea Market",
+   "source": "Google Fonts (Tart Workshop)",
+   "url": "https://fonts.google.com/specimen/Chelsea+Market",
+   "licence": "SIL Open Font License 1.1"
+  }
+ ]
+}
